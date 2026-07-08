@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>İzem Hanım'ın Kalesi vs Serseri Forvet</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #121212;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+        #game-container {
+            width: 100%;
+            max-width: 400px;
+            height: 600px;
+            background: linear-gradient(to bottom, #1e3c72, #2a5298);
+            position: relative;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+        #pitch {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 70%;
+            background: #27ae60;
+            border-top: 4px solid #fff;
+        }
+        #goal {
+            position: absolute;
+            top: 12%;
+            left: 10%;
+            width: 80%;
+            height: 90px;
+            border: 5px solid #fff;
+            border-bottom: none;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        #goal-text {
+            position: absolute;
+            top: -35px;
+            width: 100%;
+            text-align: center;
+            font-weight: 900;
+            font-size: 15px;
+            letter-spacing: 1.5px;
+            color: #f1c40f;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+        #goalkeeper-container {
+            position: absolute;
+            top: 25px;
+            left: 45%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+        }
+        #goalkeeper {
+            width: 42px;
+            height: 42px;
+            background: #e74c3c;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        #gk-label {
+            font-size: 10px;
+            font-weight: bold;
+            background: rgba(0,0,0,0.8);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-top: 4px;
+            white-space: nowrap;
+        }
+        #ball {
+            position: absolute;
+            bottom: 110px;
+            left: 50%;
+            margin-left: -22px;
+            width: 44px;
+            height: 44px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+            z-index: 5;
+        }
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            z-index: 20;
+        }
+        .shoot-btn {
+            background: #f1c40f;
+            color: #121212;
+            border: none;
+            padding: 12px 20px;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            text-transform: uppercase;
+        }
+        .shoot-btn:active {
+            background: #f39c12;
+            transform: scale(0.95);
+        }
+        #score-board {
+            position: absolute;
+            top: 15px;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            font-weight: bold;
+            font-size: 16px;
+            z-index: 20;
+        }
+        #popup-message {
+            position: absolute;
+            top: 45%;
+            left: 5%;
+            width: 90%;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.95);
+            border-radius: 12px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+            display: none;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+            border: 2px solid #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="score-board">
+            <div style="color: #2ecc71;">GOL: <span id="player-score">0</span></div>
+            <div style="color: #e74c3c;">KURTARILAN: <span id="gk-score">0</span></div>
+        </div>
+
+        <div id="goal">
+            <div id="goal-text">İzem Hanımın Kalesi 🥅</div>
+            <div id="goalkeeper-container">
+                <div id="goalkeeper">😆</div>
+                <div id="gk-label">İzem Hanım</div>
+            </div>
+        </div>
+
+        <div id="pitch">
+            <div id="ball">⚽</div>
+        </div>
+
+        <div id="controls">
+            <button class="shoot-btn" onclick="shoot('left')">SOL</button>
+            <button class="shoot-btn" onclick="shoot('center')">ORTA</button>
+            <button class="shoot-btn" onclick="shoot('right')">SAĞ</button>
+        </div>
+
+        <div id="popup-message"></div>
+    </div>
+
+    <script>
+        let playerScore = 0;
+        let gkScore = 0;
+        let isShooting = false;
+
+        const container = document.getElementById('game-container');
+        const gkContainer = document.getElementById('goalkeeper-container');
+        const gk = document.getElementById('goalkeeper');
+        const ball = document.getElementById('ball');
+        const popup = document.getElementById('popup-message');
+        const pScoreText = document.getElementById('player-score');
+        const gScoreText = document.getElementById('gk-score');
+
+        // İzem Hanım kalenin en solundan en sağına kadar cayır cayır gidiyor
+        let gkPercent = 45;
+        let gkDirection = 1;
+        setInterval(() => {
+            if (!isShooting) {
+                gkPercent += gkDirection * 2.8;
+                if (gkPercent > 82) gkDirection = -1;
+                if (gkPercent < 3) gkDirection = 1;
+                gkContainer.style.left = gkPercent + '%';
+            }
+        }, 30);
+
+        function shoot(zone) {
+            if (isShooting) return;
+            isShooting = true;
+
+            // Out ihtimalini %35 yaptık bra, kız illa o yazıyı görecek xd
+            const shotOutcome = Math.random() < 0.35 ? 'out' : zone; 
+
+            ball.style.transition = 'all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+            
+            // Şut Animasyonları
+            if (shotOutcome === 'left') { ball.style.bottom = '460px'; ball.style.left = '20%'; }
+            else if (shotOutcome === 'center') { ball.style.bottom = '460px'; ball.style.left = '50%'; }
+            else if (shotOutcome === 'right') { ball.style.bottom = '460px'; ball.style.left = '80%'; }
+            else if (shotOutcome === 'out') { 
+                if (zone === 'left') { ball.style.bottom = '480px'; ball.style.left = '2%'; }
+                else { ball.style.bottom = '480px'; ball.style.left = '98%'; }
+            }
+
+            // İzem Hanım köşeye uçsun bra
+            const randomDive = Math.random() * 80 + 3;
+            setTimeout(() => {
+                gkContainer.style.transition = 'left 0.15s ease-out';
+                gkContainer.style.left = randomDive + '%';
+                gk.innerHTML = '🧤';
+            }, 50);
+
+            setTimeout(() => {
+                if (shotOutcome === 'out') {
+                    showPopup("🥅 KALECİ GÖZ KAMAŞTIRIYOR YOKSA ŞUTUMUZ İYİDİR...", "#f1c40f");
+                } else {
+                    const gkPercentVal = parseFloat(gkContainer.style.left);
+                    
+                    // Kurtarma marjı kontrolü
+                    let isSaved = false;
+                    if (shotOutcome === 'left' && gkPercentVal < 30) isSaved = true;
+                    if (shotOutcome === 'center' && gkPercentVal >= 30 && gkPercentVal <= 60) isSaved = true;
+                    if (shotOutcome === 'right' && gkPercentVal > 60) isSaved = true;
+
+                    if (isSaved) {
+                        gkScore++;
+                        gScoreText.innerText = gkScore;
+                        gk.innerHTML = '😏';
+                        showPopup("❌ KALECİ BU SEFERLİK ŞANSLI...", "#e74c3c");
+                    } else {
+                        playerScore++;
+                        pScoreText.innerText = playerScore;
+                        gk.innerHTML = '😭';
+                        const golMessages = ["⚽ KALECİNİN ŞANSI YOK", "⚽ ŞUTUMUZ İYİDİR DEMEDİK Mİ İZEM HNM"];
+                        const randomGol = golMessages[Math.floor(Math.random() * golMessages.length)];
+                        showPopup(randomGol + " 🔥", "#2ecc71");
+                    }
+                }
+            }, 350);
+        }
+
+        function showPopup(text, color) {
+            popup.innerText = text;
+            popup.style.color = color;
+            popup.style.borderColor = color;
+            popup.style.display = 'block';
+
+            setTimeout(() => {
+                popup.style.display = 'none';
+                ball.style.transition = 'none';
+                ball.style.bottom = '110px';
+                ball.style.left = '50%';
+                gkContainer.style.transition = 'none';
+                gk.innerHTML = '😆';
+                isShooting = false;
+            }, 2300);
+        }
+    </script>
+</body>
+</html>
